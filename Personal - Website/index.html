@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive 3D Portfolio</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            overflow-x: hidden;
+            background: #000;
+        }
+        
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+        
+        .glow {
+            box-shadow: 0 0 20px rgba(147, 51, 234, 0.5);
+        }
+        
+        .text-glow {
+            text-shadow: 0 0 10px rgba(147, 51, 234, 0.8);
+        }
+        
+        .blob-cursor {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle, rgba(147, 51, 234, 0.8) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transition: transform 0.1s ease;
+        }
+        
+        .section-card {
+            backdrop-filter: blur(20px);
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(147, 51, 234, 0.3);
+        }
+        
+        .project-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .project-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(147, 51, 234, 0.4);
+        }
+        
+        .skill-orb {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #9333ea, #ec4899);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .skill-orb:hover {
+            transform: scale(1.2) rotate(360deg);
+            box-shadow: 0 0 30px rgba(147, 51, 234, 0.8);
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .floating {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        .nav-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(147, 51, 234, 0.5);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .nav-dot.active {
+            background: #9333ea;
+            transform: scale(1.5);
+            box-shadow: 0 0 15px rgba(147, 51, 234, 0.8);
+        }
+    </style>
+</head>
+<body>
+    <div class="blob-cursor"></div>
+    
+    <!-- Navigation Dots -->
+    <div class="fixed right-8 top-1/2 transform -translate-y-1/2 z-50 space-y-4">
+        <div class="nav-dot active" data-section="0"></div>
+        <div class="nav-dot" data-section="1"></div>
+        <div class="nav-dot" data-section="2"></div>
+        <div class="nav-dot" data-section="3"></div>
+        <div class="nav-dot" data-section="4"></div>
+    </div>
+    
+    <!-- Canvas Container for Three.js -->
+    <div id="canvas-container"></div>
+    
+    <!-- Hero Section -->
+    <section class="min-h-screen flex items-center justify-center relative">
+        <div class="text-center z-10">
+            <h1 class="text-8xl font-bold mb-6 text-transparent bg-clip-text bg-gradient-to-r from-purple-500 to-pink-500 floating" style="font-family: 'Orbitron', monospace;">
+                PORTFOLIO
+            </h1>
+            <p class="text-xl text-purple-200 mb-8 max-w-2xl mx-auto leading-relaxed">
+                Welcome to my interactive digital universe. Where creativity meets technology in perfect harmony.
+            </p>
+            <button id="explore-btn" class="px-8 py-4 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold rounded-full hover:shadow-lg hover:shadow-purple-500/50 transition-all duration-300 transform hover:scale-105 glow">
+                Explore My Work
+            </button>
+        </div>
+    </section>
+    
+    <!-- About Section -->
+    <section class="min-h-screen flex items-center justify-center px-8">
+        <div class="max-w-4xl mx-auto">
+            <div class="section-card rounded-3xl p-12 text-center">
+                <h2 class="text-5xl font-bold text-purple-400 mb-8 text-glow" style="font-family: 'Orbitron', monospace;">About Me</h2>
+                <div class="grid md:grid-cols-2 gap-12 items-center">
+                    <div>
+                        <p class="text-lg text-gray-300 leading-relaxed mb-6">
+                            I'm a passionate developer who transforms ideas into immersive digital experiences. 
+                            With expertise in cutting-edge technologies, I craft solutions that push the boundaries 
+                            of what's possible on the web.
+                        </p>
+                        <p class="text-lg text-gray-300 leading-relaxed">
+                            My work spans across 3D graphics, interactive animations, and modern web applications 
+                            that captivate and engage users in meaningful ways.
+                        </p>
+                    </div>
+                    <div class="space-y-6">
+                        <div class="text-left">
+                            <h3 class="text-xl font-semibold text-purple-300 mb-2">Experience</h3>
+                            <p class="text-gray-400">5+ Years in Web Development</p>
+                        </div>
+                        <div class="text-left">
+                            <h3 class="text-xl font-semibold text-purple-300 mb-2">Focus</h3>
+                            <p class="text-gray-400">3D Web Experiences & Interactive Design</p>
+                        </div>
+                        <div class="text-left">
+                            <h3 class="text-xl font-semibold text-purple-300 mb-2">Passion</h3>
+                            <p class="text-gray-400">Merging Art with Technology</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Projects Section -->
+    <section class="min-h-screen flex items-center justify-center px-8">
+        <div class="max-w-6xl mx-auto">
+            <h2 class="text-5xl font-bold text-center text-purple-400 mb-16 text-glow" style="font-family: 'Orbitron', monospace;">Featured Projects</h2>
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="project-card section-card rounded-2xl p-8">
+                    <div class="h-48 bg-gradient-to-br from-purple-600 to-blue-600 rounded-xl mb-6 flex items-center justify-center">
+                        <div class="text-6xl">🌌</div>
+                    </div>
+                    <h3 class="text-2xl font-bold text-purple-300 mb-4">Cosmic Explorer</h3>
+                    <p class="text-gray-400 mb-6">An immersive 3D space exploration experience built with Three.js and WebGL shaders.</p>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="px-3 py-1 bg-purple-900 text-purple-200 rounded-full text-sm">Three.js</span>
+                        <span class="px-3 py-1 bg-purple-900 text-purple-200 rounded-full text-sm">WebGL</span>
+                        <span class="px-3 py-1 bg-purple-900 text-purple-200 rounded-full text-sm">GSAP</span>
+                    </div>
+                </div>
+                
+                <div class="project-card section-card rounded-2xl p-8">
+                    <div class="h-48 bg-gradient-to-br from-pink-600 to-orange-600 rounded-xl mb-6 flex items-center justify-center">
+                        <div class="text-6xl">⚡</div>
+                    </div>
+                    <h3 class="text-2xl font-bold text-purple-300 mb-4">Neural Network Viz</h3>
+                    <p class="text-gray-400 mb-6">Interactive visualization of artificial neural networks with real-time data flow animations.</p>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="px-3 py-1 bg-purple-900 text-purple-200 rounded-full text-sm">D3.js</span>
+                        <span class="px-3 py-1 bg-purple-900 text-purple-200 rounded-full text-sm">Canvas</span>
+                        <span class="px-3 py-1 bg-purple-900 text-purple-200 rounded-full text-sm">Machine Learning</span>
+                    </div>
+                </div>
+                
+                <div class="project-card section-card rounded-2xl p-8">
+                    <div class="h-48 bg-gradient-to-br from-green-600 to-teal-600 rounded-xl mb-6 flex items-center justify-center">
+                        <div class="text-6xl">🎵</div>
+                    </div>
+                    <h3 class="text-2xl font-bold text-purple-300 mb-4">Audio Visualizer</h3>
+                    <p class="text-gray-400 mb-6">Real-time 3D audio visualization with particle systems and frequency analysis.</p>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="px-3 py-1 bg-purple-900 text-purple-200 rounded-full text-sm">Web Audio API</span>
+                        <span class="px-3 py-1 bg-purple-900 text-purple-200 rounded-full text-sm">Particles</span>
+                        <span class="px-3 py-1 bg-purple-900 text-purple-200 rounded-full text-sm">Shaders</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Skills Section -->
+    <section class="min-h-screen flex items-center justify-center px-8">
+        <div class="max-w-4xl mx-auto text-center">
+            <h2 class="text-5xl font-bold text-purple-400 mb-16 text-glow" style="font-family: 'Orbitron', monospace;">Technical Arsenal</h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12">
+                <div class="skill-orb mx-auto">
+                    <span class="text-2xl font-bold">JS</span>
+                </div>
+                <div class="skill-orb mx-auto">
+                    <span class="text-2xl font-bold">3D</span>
+                </div>
+                <div class="skill-orb mx-auto">
+                    <span class="text-2xl font-bold">AI</span>
+                </div>
+                <div class="skill-orb mx-auto">
+                    <span class="text-2xl font-bold">UI</span>
+                </div>
+                <div class="skill-orb mx-auto">
+                    <span class="text-2xl font-bold">VR</span>
+                </div>
+                <div class="skill-orb mx-auto">
+                    <span class="text-2xl font-bold">AR</span>
+                </div>
+                <div class="skill-orb mx-auto">
+                    <span class="text-2xl font-bold">ML</span>
+                </div>
+                <div class="skill-orb mx-auto">
+                    <span class="text-2xl font-bold">API</span>
+                </div>
+            </div>
+            <div class="section-card rounded-2xl p-8">
+                <p class="text-lg text-gray-300 leading-relaxed">
+                    From Three.js and WebGL to machine learning and AR/VR experiences, 
+                    I leverage cutting-edge technologies to create immersive digital experiences 
+                    that push the boundaries of web development.
+                </p>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Contact Section -->
+    <section class="min-h-screen flex items-center justify-center px-8">
+        <div class="max-w-4xl mx-auto text-center">
+            <h2 class="text-5xl font-bold text-purple-400 mb-12 text-glow" style="font-family: 'Orbitron', monospace;">Let's Connect</h2>
+            <div class="section-card rounded-3xl p-12">
+                <p class="text-xl text-gray-300 mb-12 leading-relaxed">
+                    Ready to bring your ideas to life? Let's collaborate and create something extraordinary together.
+                </p>
+                <div class="grid md:grid-cols-3 gap-8 mb-12">
+                    <div class="text-center">
+                        <div class="w-16 h-16 bg-gradient-to-r from-purple-600 to-pink-600 rounded-full flex items-center justify-center mx-auto mb-4 glow">
+                            <span class="text-2xl">📧</span>
+                        </div>
+                        <h3 class="text-lg font-semibold text-purple-300 mb-2">Email</h3>
+                        <p class="text-gray-400">hello@portfolio.dev</p>
+                    </div>
+                    <div class="text-center">
+                        <div class="w-16 h-16 bg-gradient-to-r from-purple-600 to-pink-600 rounded-full flex items-center justify-center mx-auto mb-4 glow">
+                            <span class="text-2xl">💼</span>
+                        </div>
+                        <h3 class="text-lg font-semibold text-purple-300 mb-2">LinkedIn</h3>
+                        <p class="text-gray-400">@portfolio-dev</p>
+                    </div>
+                    <div class="text-center">
+                        <div class="w-16 h-16 bg-gradient-to-r from-purple-600 to-pink-600 rounded-full flex items-center justify-center mx-auto mb-4 glow">
+                            <span class="text-2xl">🚀</span>
+                        </div>
+                        <h3 class="text-lg font-semibold text-purple-300 mb-2">GitHub</h3>
+                        <p class="text-gray-400">@portfolio-dev</p>
+                    </div>
+                </div>
+                <button class="px-12 py-4 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold rounded-full hover:shadow-lg hover:shadow-purple-500/50 transition-all duration-300 transform hover:scale-105 glow text-lg">
+                    Start a Project
+                </button>
+            </div>
+        </div>
+    </section>
+    
+    <script>
+        // Three.js Scene Setup
+        let scene, camera, renderer, lavaBlobs = [];
+        let mouse = { x: 0, y: 0 };
+        let targetMouse = { x: 0, y: 0 };
+        
+        function initThree() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0x000000, 1);
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+            
+            camera.position.z = 5;
+            
+            // Create lava blobs
+            createLavaBlobs();
+            
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x9333ea, 0.3);
+            scene.add(ambientLight);
+            
+            const pointLight = new THREE.PointLight(0xec4899, 1, 100);
+            pointLight.position.set(10, 10, 10);
+            scene.add(pointLight);
+            
+            const pointLight2 = new THREE.PointLight(0x9333ea, 0.8, 100);
+            pointLight2.position.set(-10, -10, 5);
+            scene.add(pointLight2);
+            
+            animate();
+        }
+        
+        function createLavaBlobs() {
+            for (let i = 0; i < 8; i++) {
+                const geometry = new THREE.SphereGeometry(Math.random() * 0.5 + 0.3, 32, 32);
+                const material = new THREE.MeshPhongMaterial({
+                    color: new THREE.Color().setHSL(Math.random() * 0.1 + 0.75, 0.8, 0.6),
+                    transparent: true,
+                    opacity: 0.8,
+                    shininess: 100
+                });
+                
+                const blob = new THREE.Mesh(geometry, material);
+                blob.position.set(
+                    (Math.random() - 0.5) * 10,
+                    (Math.random() - 0.5) * 8,
+                    (Math.random() - 0.5) * 5
+                );
+                
+                blob.userData = {
+                    originalY: blob.position.y,
+                    speed: Math.random() * 0.02 + 0.01,
+                    amplitude: Math.random() * 2 + 1,
+                    phase: Math.random() * Math.PI * 2
+                };
+                
+                lavaBlobs.push(blob);
+                scene.add(blob);
+            }
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Smooth mouse following
+            mouse.x += (targetMouse.x - mouse.x) * 0.05;
+            mouse.y += (targetMouse.y - mouse.y) * 0.05;
+            
+            // Animate lava blobs
+            lavaBlobs.forEach((blob, index) => {
+                // Floating motion
+                blob.userData.phase += blob.userData.speed;
+                blob.position.y = blob.userData.originalY + 
+                    Math.sin(blob.userData.phase) * blob.userData.amplitude;
+                
+                // Gentle rotation
+                blob.rotation.y += 0.005;
+                blob.rotation.x += 0.003;
+                
+                // Mouse interaction
+                const mouseInfluence = 0.0005;
+                blob.position.x += mouse.x * mouseInfluence * (index % 2 === 0 ? 1 : -1);
+                blob.position.z += mouse.y * mouseInfluence * (index % 3 === 0 ? 1 : -1);
+                
+                // Scale pulsing
+                const scaleOffset = Math.sin(Date.now() * 0.001 + index) * 0.1;
+                blob.scale.setScalar(1 + scaleOffset);
+                
+                // Color shifting
+                const hue = (Date.now() * 0.0001 + index * 0.1) % 1;
+                blob.material.color.setHSL(hue * 0.1 + 0.75, 0.8, 0.6);
+            });
+            
+            // Camera gentle movement
+            camera.position.x = Math.sin(Date.now() * 0.0005) * 0.5;
+            camera.position.y = Math.cos(Date.now() * 0.0007) * 0.3;
+            
+            renderer.render(scene, camera);
+        }
+        
+        // Mouse tracking
+        document.addEventListener('mousemove', (e) => {
+            targetMouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            targetMouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            
+            // Update cursor blob
+            const cursor = document.querySelector('.blob-cursor');
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+        });
+        
+        // Window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        // GSAP Animations
+        gsap.registerPlugin(ScrollTrigger);
+        
+        // Smooth scrolling between sections
+        const sections = document.querySelectorAll('section');
+        const navDots = document.querySelectorAll('.nav-dot');
+        
+        let currentSection = 0;
+        
+        function updateNavigation() {
+            navDots.forEach((dot, index) => {
+                dot.classList.toggle('active', index === currentSection);
+            });
+        }
+        
+        // Navigation dot clicks
+        navDots.forEach((dot, index) => {
+            dot.addEventListener('click', () => {
+                currentSection = index;
+                gsap.to(window, {
+                    duration: 1.5,
+                    scrollTo: sections[index],
+                    ease: "power2.inOut"
+                });
+                updateNavigation();
+            });
+        });
+        
+        // Explore button
+        document.getElementById('explore-btn').addEventListener('click', () => {
+            currentSection = 1;
+            gsap.to(window, {
+                duration: 1.5,
+                scrollTo: sections[1],
+                ease: "power2.inOut"
+            });
+            updateNavigation();
+        });
+        
+        // Scroll-based section detection
+        sections.forEach((section, index) => {
+            ScrollTrigger.create({
+                trigger: section,
+                start: "top center",
+                end: "bottom center",
+                onEnter: () => {
+                    currentSection = index;
+                    updateNavigation();
+                },
+                onEnterBack: () => {
+                    currentSection = index;
+                    updateNavigation();
+                }
+            });
+        });
+        
+        // Project card animations
+        document.querySelectorAll('.project-card').forEach((card, index) => {
+            gsap.fromTo(card, {
+                y: 100,
+                opacity: 0
+            }, {
+                y: 0,
+                opacity: 1,
+                duration: 1,
+                delay: index * 0.2,
+                scrollTrigger: {
+                    trigger: card,
+                    start: "top bottom-=100",
+                    end: "bottom top",
+                    toggleActions: "play none none reverse"
+                }
+            });
+        });
+        
+        // Skill orbs animation
+        document.querySelectorAll('.skill-orb').forEach((orb, index) => {
+            gsap.fromTo(orb, {
+                scale: 0,
+                rotation: -180
+            }, {
+                scale: 1,
+                rotation: 0,
+                duration: 0.8,
+                delay: index * 0.1,
+                ease: "back.out(1.7)",
+                scrollTrigger: {
+                    trigger: orb,
+                    start: "top bottom-=50",
+                    end: "bottom top",
+                    toggleActions: "play none none reverse"
+                }
+            });
+        });
+        
+        // Text animations
+        gsap.from("h1", {
+            duration: 2,
+            y: 100,
+            opacity: 0,
+            ease: "power3.out"
+        });
+        
+        gsap.from("section p", {
+            duration: 1.5,
+            y: 50,
+            opacity: 0,
+            delay: 0.5,
+            stagger: 0.2,
+            ease: "power2.out"
+        });
+        
+        // Interactive hover effects
+        document.querySelectorAll('.project-card, .skill-orb').forEach(element => {
+            element.addEventListener('mouseenter', () => {
+                gsap.to(element, {
+                    duration: 0.3,
+                    scale: 1.05,
+                    ease: "power2.out"
+                });
+            });
+            
+            element.addEventListener('mouseleave', () => {
+                gsap.to(element, {
+                    duration: 0.3,
+                    scale: 1,
+                    ease: "power2.out"
+                });
+            });
+        });
+        
+        // Initialize
+        initThree();
+        
+        // Particle effect on click
+        document.addEventListener('click', (e) => {
+            const particles = [];
+            for (let i = 0; i < 15; i++) {
+                const particle = document.createElement('div');
+                particle.style.position = 'fixed';
+                particle.style.left = e.clientX + 'px';
+                particle.style.top = e.clientY + 'px';
+                particle.style.width = '4px';
+                particle.style.height = '4px';
+                particle.style.background = `hsl(${270 + Math.random() * 60}, 80%, 60%)`;
+                particle.style.borderRadius = '50%';
+                particle.style.pointerEvents = 'none';
+                particle.style.zIndex = '10000';
+                document.body.appendChild(particle);
+                
+                gsap.to(particle, {
+                    duration: 1.5,
+                    x: (Math.random() - 0.5) * 200,
+                    y: (Math.random() - 0.5) * 200,
+                    opacity: 0,
+                    scale: 0,
+                    ease: "power2.out",
+                    onComplete: () => {
+                        particle.remove();
+                    }
+                });
+            }
+        });
+        
+    </script>
+</body>
+</html>
